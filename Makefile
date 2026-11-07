@@ -155,13 +155,13 @@ cluster-reset: cluster-down cluster-up ## Full cluster reset (delete + recreate)
 .PHONY: cluster-status
 cluster-status: ## Show cluster status and health
 	$(call check_mise)
-	minikube status -p $(MINIKUBE_PROFILE)
+	@minikube status -p $(MINIKUBE_PROFILE) || true
 	@echo ""
 	$(call log_info,"Node status:")
-	@kubectl --context $(KUBE_CONTEXT) get nodes -o wide
+	@kubectl --context $(KUBE_CONTEXT) get nodes -o wide 2>/dev/null || echo "  Cluster not running or kubectl not configured"
 	@echo ""
 	$(call log_info,"System pods:")
-	@kubectl --context $(KUBE_CONTEXT) get pods -n kube-system
+	@kubectl --context $(KUBE_CONTEXT) get pods -n kube-system 2>/dev/null || echo "  Cluster not running or kubectl not configured"
 
 .PHONY: cluster-logs
 cluster-logs: ## Show minikube cluster logs (last 100 lines)
