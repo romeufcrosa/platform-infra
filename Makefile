@@ -11,11 +11,14 @@ SHELL := /bin/bash
 # Configuration (overridable via environment)
 # -----------------------------------------------------------------------------
 MINIKUBE_PROFILE     ?= platform
-K8S_VERSION          ?= v1.30.2
+K8S_VERSION          ?= v1.37.0
 MINIKUBE_CPUS        ?= 4
 MINIKUBE_MEMORY      ?= 7800mb
 MINIKUBE_DISK        ?= 50g
 MINIKUBE_DRIVER      ?= docker
+# minikube 1.39.0 defaults new clusters to containerd; the node registry setup
+# in scripts/setup-minikube.sh is docker-specific, so the runtime is pinned.
+MINIKUBE_CONTAINER_RUNTIME ?= docker
 KUBE_CONTEXT         ?= $(MINIKUBE_PROFILE)
 
 # Port forwards (overridable via .env or env vars)
@@ -121,6 +124,7 @@ cluster-up-bg: ## Start cluster in background (no wait for addons)
 		minikube start \
 			-p "$(MINIKUBE_PROFILE)" \
 			--driver=$(MINIKUBE_DRIVER) \
+			--container-runtime=$(MINIKUBE_CONTAINER_RUNTIME) \
 			--kubernetes-version="$(K8S_VERSION)" \
 			--cpus="$(MINIKUBE_CPUS)" \
 			--memory="$(MINIKUBE_MEMORY)" \

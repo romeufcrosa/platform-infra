@@ -4,7 +4,7 @@
 set -euo pipefail
 
 PROFILE="${MINIKUBE_PROFILE:-platform}"
-K8S_VERSION="${K8S_VERSION:-v1.30.2}"
+K8S_VERSION="${K8S_VERSION:-v1.37.0}"
 CPUS="${MINIKUBE_CPUS:-4}"
 # 7800mb, not 8192mb: minikube refuses a node larger than the Docker engine's
 # total memory, and a stock Docker Desktop install is allocated 8GB (7835MB
@@ -12,6 +12,16 @@ CPUS="${MINIKUBE_CPUS:-4}"
 # Docker Desktop memory limit above 8GB.
 MEMORY="${MINIKUBE_MEMORY:-7800mb}"
 DISK="${MINIKUBE_DISK:-50g}"
+# Pinned, not defaulted. minikube 1.39.0 changed the default container runtime
+# for NEW clusters from docker to containerd (1.38 warned, 1.39 made it the
+# breaking change). Everything below that configures the node's registry access
+# — the systemd drop-in, the `docker info` check, the dockerd ExecStart rewrite
+# — is docker-specific, and on a containerd node each of those steps takes its
+# `warn` path and leaves in-cluster pulls by DNS name broken. So the runtime is
+# stated explicitly here rather than inherited from whatever the installed
+# minikube happens to default to. Existing profiles keep the runtime they were
+# created with; this only applies to the create branch below.
+CONTAINER_RUNTIME="${CONTAINER_RUNTIME:-docker}"
 ADDONS=(ingress metrics-server)
 
 # ADDED BY TASK 8 — the local container registry, consumed by every Phase 2
@@ -82,10 +92,11 @@ if minikube status -p "$PROFILE" >/dev/null 2>&1; then
   # result is verified rather than assumed.
   minikube start -p "$PROFILE" >/dev/null
 else
-  log "Creating profile '$PROFILE' (k8s $K8S_VERSION, ${CPUS}cpu, $MEMORY, $DISK)"
+  log "Creating profile '$PROFILE' (k8s $K8S_VERSION, ${CPUS}cpu, $MEMORY, $DISK, $CONTAINER_RUNTIME)"
   minikube start \
     -p "$PROFILE" \
     --driver=docker \
+    --container-runtime="$CONTAINER_RUNTIME" \
     --kubernetes-version="$K8S_VERSION" \
     --cpus="$CPUS" \
     --memory="$MEMORY" \

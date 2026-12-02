@@ -56,8 +56,8 @@ make verify        # must print: PHASE 1 VERIFICATION PASSED
 |------|---------|---------|
 | mise | 2026.9.14+ | Toolchain manager |
 | make | 4.4.1 | Build orchestration (GNU Make required) |
-| minikube | 1.34.0 | Local Kubernetes |
-| kubectl | 1.30.2 | K8s CLI |
+| minikube | 1.39.0 | Local Kubernetes |
+| kubectl | 1.37.3 | K8s CLI |
 | helm | 3.15.3 | Package manager |
 | opentofu | 1.7.0 | Infrastructure as Code |
 | docker-cli | 27.1.0 | Container CLI |
@@ -108,7 +108,7 @@ make cluster-up-bg
 
 **What `cluster-up` does:**
 - Creates/start minikube profile `platform` (configurable via `MINIKUBE_PROFILE`)
-- Kubernetes v1.30.2 on Docker driver
+- Kubernetes v1.37.0 on Docker driver, `docker` container runtime (pinned — minikube 1.39.0 defaults new clusters to containerd)
 - Enables `ingress` and `metrics-server` addons
 - Configures node for local registry access (insecure-registry + /etc/hosts)
 - Waits for API server `/readyz` endpoint

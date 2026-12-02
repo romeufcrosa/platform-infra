@@ -49,7 +49,23 @@ check "kubeconfig context '$CTX' exists" bash -c "kubectl config get-contexts -o
 # gate is silently defeated. A phase gate that can pass in the wrong state is
 # worse than no gate. Carried from the Task 2 finding.
 addons="$(minikube -p "$CTX" addons list 2>/dev/null || true)"
-addon_enabled() { grep -qE "^\|[[:space:]]*$1[[:space:]]*\|.*enabled" <<<"$2"; }
+# minikube 1.39.0 renders this table with box-drawing columns (│) and ANSI colour
+# around every cell, so a `^\|` anchor matches nothing and every addon reads as
+# disabled. Strip the colour, accept both separators, and keep the name-column
+# anchor: the row is split into cells and the addon name must be the FIRST cell,
+# which is what stops `ingress` from matching `ingress-dns`. python3 because BSD
+# sed on macOS does not interpret \x1B.
+addon_enabled() {
+  python3 - "$1" "$2" <<'PY'
+import re, sys
+name, text = sys.argv[1], sys.argv[2]
+for line in re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", text).splitlines():
+    cells = [c.strip() for c in re.split(r"[│|]", line)]
+    if len(cells) > 3 and cells[1] == name and "enabled" in cells[3]:
+        sys.exit(0)
+sys.exit(1)
+PY
+}
 for a in ingress metrics-server; do
   check "addon '$a' enabled" addon_enabled "$a" "$addons"
 done
